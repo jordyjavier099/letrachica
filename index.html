@@ -1,0 +1,1871 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>LetraChica — Prototipo Interactivo</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --background: #f8fafc;
+      --content: #f1f5f9;
+      --card: #ffffff;
+      --sidebar: #f1f5f9;
+      --border: #e2e8f0;
+      --card-border: #e2e8f0;
+      --foreground: #0f172a;
+      --muted-foreground: #64748b;
+      --placeholder: #94a3b8;
+      --primary: #2563eb;
+      --primary-foreground: #ffffff;
+      --secondary: #e2e8f0;
+      --secondary-foreground: #0f172a;
+      --accent: #dbeafe;
+      --link: #2563eb;
+      --success: #16a34a;
+      --warning: #d97706;
+      --error: #dc2626;
+    }
+    @media (prefers-color-scheme: dark) {
+      :root {
+        color-scheme: dark;
+        --background: #0b1120;
+        --content: #111827;
+        --card: #1e293b;
+        --sidebar: #0f172a;
+        --border: #334155;
+        --card-border: #334155;
+        --foreground: #f1f5f9;
+        --muted-foreground: #94a3b8;
+        --placeholder: #64748b;
+        --primary: #60a5fa;
+        --primary-foreground: #0f172a;
+        --secondary: #334155;
+        --secondary-foreground: #f1f5f9;
+        --accent: #1e3a8a;
+        --link: #60a5fa;
+        --success: #4ade80;
+        --warning: #fbbf24;
+        --error: #f87171;
+      }
+    }
+
+    /* ===== Base / reset (replaces Tailwind preflight; no external requests) ===== */
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border: 0 solid var(--border);
+    }
+    html {
+      line-height: 1.5;
+      -webkit-text-size-adjust: 100%;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, "Noto Sans", sans-serif;
+    }
+    body { margin: 0; line-height: inherit; }
+    h1, h2, h3, h4, h5, h6, p { margin: 0; }
+    h1, h2, h3, h4, h5, h6 { font-size: inherit; font-weight: inherit; }
+    button, input, select, textarea {
+      font-family: inherit;
+      font-size: 100%;
+      font-weight: inherit;
+      line-height: inherit;
+      color: inherit;
+      margin: 0;
+      padding: 0;
+    }
+    button { text-transform: none; background-color: transparent; background-image: none; }
+    button, [role="button"] { cursor: pointer; }
+    textarea { resize: vertical; }
+    input::placeholder, textarea::placeholder { color: var(--placeholder); opacity: 1; }
+    svg { display: block; vertical-align: middle; }
+    mark { background-color: transparent; color: inherit; }
+    strong { font-weight: bolder; }
+    [hidden] { display: none; }
+
+    /* ===== Utility layer (own CSS implementing the classes used below) ===== */
+    /* Display — .hidden intentionally after .flex/.grid so it wins when both
+       are present (modal, toast, active bar); responsive variants below win
+       over .hidden at their breakpoints. */
+    .flex { display: flex; }
+    .inline-flex { display: inline-flex; }
+    .grid { display: grid; }
+    .inline-block { display: inline-block; }
+    .hidden { display: none; }
+    /* Position */
+    .fixed { position: fixed; }
+    .absolute { position: absolute; }
+    .relative { position: relative; }
+    .inset-0 { top: 0; right: 0; bottom: 0; left: 0; }
+    .inset-x-0 { left: 0; right: 0; }
+    .top-0 { top: 0; }
+    .bottom-3 { bottom: 0.75rem; }
+    .bottom-28 { bottom: 7rem; }
+    .left-3 { left: 0.75rem; }
+    .right-3 { right: 0.75rem; }
+    .left-1\/2 { left: 50%; }
+    .-translate-x-1\/2 { transform: translateX(-50%); }
+    .z-10 { z-index: 10; }
+    .z-20 { z-index: 20; }
+    .z-30 { z-index: 30; }
+    .z-50 { z-index: 50; }
+    .overflow-hidden { overflow: hidden; }
+    .overflow-y-auto { overflow-y: auto; }
+    .overflow-x-auto { overflow-x: auto; }
+    .scroll-smooth { scroll-behavior: smooth; }
+    /* Flex & grid */
+    .flex-col { flex-direction: column; }
+    .flex-wrap { flex-wrap: wrap; }
+    .flex-1 { flex: 1 1 0%; }
+    .shrink-0 { flex-shrink: 0; }
+    .items-center { align-items: center; }
+    .items-start { align-items: flex-start; }
+    .justify-between { justify-content: space-between; }
+    .justify-center { justify-content: center; }
+    .grid-cols-1 { grid-template-columns: repeat(1, minmax(0, 1fr)); }
+    .gap-1 { gap: 0.25rem; }
+    .gap-1\.5 { gap: 0.375rem; }
+    .gap-2 { gap: 0.5rem; }
+    .gap-2\.5 { gap: 0.625rem; }
+    .gap-4 { gap: 1rem; }
+    .gap-x-4 { column-gap: 1rem; }
+    .gap-y-0\.5 { row-gap: 0.125rem; }
+    .space-y-1 > * + * { margin-top: 0.25rem; }
+    .space-y-2 > * + * { margin-top: 0.5rem; }
+    .space-y-2\.5 > * + * { margin-top: 0.625rem; }
+    .space-y-3 > * + * { margin-top: 0.75rem; }
+    .space-y-4 > * + * { margin-top: 1rem; }
+    .space-y-5 > * + * { margin-top: 1.25rem; }
+    .space-y-6 > * + * { margin-top: 1.5rem; }
+    /* Sizing */
+    .w-full { width: 100%; }
+    .w-3\/4 { width: 75%; }
+    .w-5\/6 { width: 83.333333%; }
+    .w-2\/3 { width: 66.666667%; }
+    .w-1\.5 { width: 0.375rem; }
+    .w-3\.5 { width: 0.875rem; }
+    .w-4 { width: 1rem; }
+    .w-6 { width: 1.5rem; }
+    .w-7 { width: 1.75rem; }
+    .w-8 { width: 2rem; }
+    .w-16 { width: 4rem; }
+    .w-24 { width: 6rem; }
+    .h-full { height: 100%; }
+    .h-screen { height: 100vh; }
+    .h-\[100dvh\] { height: 100dvh; }
+    .h-1\.5 { height: 0.375rem; }
+    .h-2 { height: 0.5rem; }
+    .h-3\.5 { height: 0.875rem; }
+    .h-4 { height: 1rem; }
+    .h-6 { height: 1.5rem; }
+    .h-7 { height: 1.75rem; }
+    .h-8 { height: 2rem; }
+    .h-28 { height: 7rem; }
+    .min-w-0 { min-width: 0; }
+    .min-h-0 { min-height: 0; }
+    .max-w-xl { max-width: 36rem; }
+    .max-w-2xl { max-width: 42rem; }
+    .max-w-\[165px\] { max-width: 165px; }
+    .max-w-\[70\%\] { max-width: 70%; }
+    /* Margin */
+    .m-0 { margin: 0; }
+    .mx-auto { margin-left: auto; margin-right: auto; }
+    .-mx-3 { margin-left: -0.75rem; margin-right: -0.75rem; }
+    .-mb-3 { margin-bottom: -0.75rem; }
+    .mt-1 { margin-top: 0.25rem; }
+    .mt-1\.5 { margin-top: 0.375rem; }
+    .mt-2 { margin-top: 0.5rem; }
+    .mt-2\.5 { margin-top: 0.625rem; }
+    .mb-1 { margin-bottom: 0.25rem; }
+    /* Padding */
+    .p-0 { padding: 0; }
+    .p-3 { padding: 0.75rem; }
+    .p-3\.5 { padding: 0.875rem; }
+    .p-4 { padding: 1rem; }
+    .p-5 { padding: 1.25rem; }
+    .p-10 { padding: 2.5rem; }
+    .px-0\.5 { padding-left: 0.125rem; padding-right: 0.125rem; }
+    .px-1\.5 { padding-left: 0.375rem; padding-right: 0.375rem; }
+    .px-2 { padding-left: 0.5rem; padding-right: 0.5rem; }
+    .px-2\.5 { padding-left: 0.625rem; padding-right: 0.625rem; }
+    .px-3 { padding-left: 0.75rem; padding-right: 0.75rem; }
+    .px-3\.5 { padding-left: 0.875rem; padding-right: 0.875rem; }
+    .px-4 { padding-left: 1rem; padding-right: 1rem; }
+    .px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+    .px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+    .py-0\.5 { padding-top: 0.125rem; padding-bottom: 0.125rem; }
+    .py-1 { padding-top: 0.25rem; padding-bottom: 0.25rem; }
+    .py-1\.5 { padding-top: 0.375rem; padding-bottom: 0.375rem; }
+    .py-2 { padding-top: 0.5rem; padding-bottom: 0.5rem; }
+    .py-2\.5 { padding-top: 0.625rem; padding-bottom: 0.625rem; }
+    .py-3\.5 { padding-top: 0.875rem; padding-bottom: 0.875rem; }
+    .py-5 { padding-top: 1.25rem; padding-bottom: 1.25rem; }
+    .py-8 { padding-top: 2rem; padding-bottom: 2rem; }
+    .py-10 { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+    .pt-1 { padding-top: 0.25rem; }
+    .pt-2\.5 { padding-top: 0.625rem; }
+    .pt-3 { padding-top: 0.75rem; }
+    .pt-4 { padding-top: 1rem; }
+    .pb-0\.5 { padding-bottom: 0.125rem; }
+    .pb-2\.5 { padding-bottom: 0.625rem; }
+    .pb-3 { padding-bottom: 0.75rem; }
+    .pb-40 { padding-bottom: 10rem; }
+    /* Typography */
+    .text-xs { font-size: 0.75rem; line-height: 1rem; }
+    .text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+    .font-medium { font-weight: 500; }
+    .font-semibold { font-weight: 600; }
+    .font-bold { font-weight: 700; }
+    .font-mono { font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace; }
+    .tracking-tight { letter-spacing: -0.025em; }
+    .tracking-wide { letter-spacing: 0.025em; }
+    .tracking-wider { letter-spacing: 0.05em; }
+    .uppercase { text-transform: uppercase; }
+    .text-center { text-align: center; }
+    .leading-snug { line-height: 1.375; }
+    .leading-relaxed { line-height: 1.625; }
+    .leading-7 { line-height: 1.75rem; }
+    .truncate { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .whitespace-nowrap { white-space: nowrap; }
+    .tabular-nums { font-variant-numeric: tabular-nums; }
+    .antialiased { -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; }
+    .line-through { text-decoration-line: line-through; }
+    .decoration-\[var\(--muted-foreground\)\] { text-decoration-color: var(--muted-foreground); }
+    /* Colors */
+    .bg-\[var\(--background\)\] { background-color: var(--background); }
+    .bg-\[var\(--content\)\] { background-color: var(--content); }
+    .bg-\[var\(--card\)\] { background-color: var(--card); }
+    .bg-\[var\(--primary\)\] { background-color: var(--primary); }
+    .bg-\[var\(--secondary\)\] { background-color: var(--secondary); }
+    .bg-\[var\(--border\)\] { background-color: var(--border); }
+    .bg-\[var\(--success\)\] { background-color: var(--success); }
+    .bg-\[var\(--foreground\)\] { background-color: var(--foreground); }
+    .bg-\[var\(--muted-foreground\)\] { background-color: var(--muted-foreground); }
+    .bg-black\/50 { background-color: rgb(0 0 0 / 0.5); }
+    .text-\[var\(--foreground\)\] { color: var(--foreground); }
+    .text-\[var\(--muted-foreground\)\] { color: var(--muted-foreground); }
+    .text-\[var\(--primary\)\] { color: var(--primary); }
+    .text-\[var\(--primary-foreground\)\] { color: var(--primary-foreground); }
+    .text-\[var\(--secondary-foreground\)\] { color: var(--secondary-foreground); }
+    .text-\[var\(--link\)\] { color: var(--link); }
+    .text-\[var\(--warning\)\] { color: var(--warning); }
+    .text-\[var\(--background\)\] { color: var(--background); }
+    .text-transparent { color: transparent; }
+    .border-\[var\(--border\)\] { border-color: var(--border); }
+    .border-\[var\(--primary\)\] { border-color: var(--primary); }
+    .border-\[var\(--success\)\] { border-color: var(--success); }
+    /* Borders & radius */
+    .border { border-width: 1px; }
+    .border-2 { border-width: 2px; }
+    .border-t { border-top-width: 1px; }
+    .border-b { border-bottom-width: 1px; }
+    .border-b-2 { border-bottom-width: 2px; }
+    .border-r { border-right-width: 1px; }
+    .border-dashed { border-style: dashed; }
+    .rounded { border-radius: 0.25rem; }
+    .rounded-md { border-radius: 0.375rem; }
+    .rounded-lg { border-radius: 0.5rem; }
+    .rounded-xl { border-radius: 0.75rem; }
+    .rounded-2xl { border-radius: 1rem; }
+    .rounded-full { border-radius: 9999px; }
+    .rounded-b-xl { border-bottom-right-radius: 0.75rem; border-bottom-left-radius: 0.75rem; }
+    /* Effects & interaction */
+    .shadow-lg { box-shadow: 0 10px 15px -3px rgb(0 0 0 / 0.1), 0 4px 6px -4px rgb(0 0 0 / 0.1); }
+    .shadow-2xl { box-shadow: 0 25px 50px -12px rgb(0 0 0 / 0.25); }
+    .opacity-25 { opacity: 0.25; }
+    .opacity-40 { opacity: 0.4; }
+    .transition { transition-property: color, background-color, border-color, text-decoration-color, fill, stroke, opacity, box-shadow, transform, filter, backdrop-filter; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
+    .transition-all { transition-property: all; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
+    .transition-colors { transition-property: color, background-color, border-color, text-decoration-color, fill, stroke; transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1); transition-duration: 150ms; }
+    .duration-300 { transition-duration: 300ms; }
+    .cursor-pointer { cursor: pointer; }
+    .hover\:opacity-80:hover { opacity: 0.8; }
+    .hover\:opacity-90:hover { opacity: 0.9; }
+    .hover\:text-\[var\(--foreground\)\]:hover { color: var(--foreground); }
+    .hover\:border-\[var\(--primary\)\]:hover { border-color: var(--primary); }
+    .hover\:underline:hover { text-decoration-line: underline; }
+    .focus\:outline-none:focus { outline: 2px solid transparent; outline-offset: 2px; }
+    .focus-visible\:outline-none:focus-visible { outline: 2px solid transparent; outline-offset: 2px; }
+    .focus\:ring-2:focus { box-shadow: 0 0 0 2px var(--ring-color, var(--primary)); }
+    .focus-visible\:ring-2:focus-visible { box-shadow: 0 0 0 2px var(--ring-color, var(--primary)); }
+    .focus\:ring-\[var\(--primary\)\]:focus { --ring-color: var(--primary); }
+    .focus-visible\:ring-\[var\(--primary\)\]:focus-visible { --ring-color: var(--primary); }
+
+    /* Responsive variants — after base utilities so they win at breakpoint */
+    @media (min-width: 640px) {
+      .sm\:inline { display: inline; }
+      .sm\:inline-flex { display: inline-flex; }
+      .sm\:flex { display: flex; }
+      .sm\:hidden { display: none; }
+      .sm\:flex-row { flex-direction: row; }
+      .sm\:items-center { align-items: center; }
+      .sm\:left-5 { left: 1.25rem; }
+      .sm\:right-5 { right: 1.25rem; }
+      .sm\:max-w-xs { max-width: 20rem; }
+      .sm\:px-4 { padding-left: 1rem; padding-right: 1rem; }
+      .sm\:px-5 { padding-left: 1.25rem; padding-right: 1.25rem; }
+      .sm\:px-6 { padding-left: 1.5rem; padding-right: 1.5rem; }
+      .sm\:px-10 { padding-left: 2.5rem; padding-right: 2.5rem; }
+      .sm\:py-10 { padding-top: 2.5rem; padding-bottom: 2.5rem; }
+      .sm\:text-sm { font-size: 0.875rem; line-height: 1.25rem; }
+      .sm\:text-base { font-size: 1rem; line-height: 1.5rem; }
+    }
+    @media (min-width: 1024px) {
+      .lg\:flex { display: flex; }
+      .lg\:hidden { display: none; }
+      .lg\:absolute { position: absolute; }
+      .lg\:bottom-24 { bottom: 6rem; }
+      .lg\:z-10 { z-index: 10; }
+      .lg\:grid-cols-12 { grid-template-columns: repeat(12, minmax(0, 1fr)); }
+      .lg\:col-span-5 { grid-column: span 5 / span 5; }
+      .lg\:col-span-7 { grid-column: span 7 / span 7; }
+      .lg\:px-8 { padding-left: 2rem; padding-right: 2rem; }
+      .lg\:pb-24 { padding-bottom: 6rem; }
+    }
+
+    .finding-quote {
+      border-radius: 0.25rem;
+      padding: 0.05rem 0.2rem;
+      cursor: pointer;
+      transition: background-color 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+      background-color: color-mix(in srgb, var(--muted-foreground) 14%, transparent);
+      border-bottom: 2px solid color-mix(in srgb, var(--muted-foreground) 40%, transparent);
+      color: var(--foreground);
+    }
+    .finding-quote:hover {
+      background-color: color-mix(in srgb, var(--primary) 18%, transparent);
+      border-bottom-color: var(--primary);
+    }
+    .finding-quote:focus-visible,
+    .finding-card:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 2px;
+    }
+    .finding-quote.risk-high {
+      background-color: color-mix(in srgb, var(--error) 14%, transparent);
+      border-bottom-color: color-mix(in srgb, var(--error) 60%, transparent);
+    }
+    .finding-quote.risk-medium {
+      background-color: color-mix(in srgb, var(--warning) 16%, transparent);
+      border-bottom-color: color-mix(in srgb, var(--warning) 65%, transparent);
+    }
+    .finding-quote.risk-info {
+      background-color: color-mix(in srgb, var(--link) 14%, transparent);
+      border-bottom-color: color-mix(in srgb, var(--link) 55%, transparent);
+    }
+    .finding-quote.is-active {
+      background-color: color-mix(in srgb, var(--warning) 34%, transparent) !important;
+      border-bottom: 2px solid var(--warning) !important;
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--warning) 26%, transparent);
+    }
+    .finding-quote.risk-high.is-active {
+      background-color: color-mix(in srgb, var(--error) 28%, transparent) !important;
+      border-bottom-color: var(--error) !important;
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--error) 24%, transparent);
+    }
+    .finding-quote.risk-info.is-active {
+      background-color: color-mix(in srgb, var(--primary) 26%, transparent) !important;
+      border-bottom-color: var(--primary) !important;
+      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary) 22%, transparent);
+    }
+    @keyframes quotePulse {
+      0% { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, var(--warning) 45%, transparent); }
+      50% { box-shadow: 0 0 0 7px color-mix(in srgb, var(--warning) 0%, transparent); }
+      100% { box-shadow: 0 0 0 3px color-mix(in srgb, var(--warning) 26%, transparent); }
+    }
+    .quote-pulse {
+      animation: quotePulse 0.75s ease-out;
+    }
+    .risk-badge-high {
+      background-color: color-mix(in srgb, var(--error) 14%, transparent);
+      color: var(--error);
+      border-color: color-mix(in srgb, var(--error) 35%, transparent);
+    }
+    .risk-badge-medium {
+      background-color: color-mix(in srgb, var(--warning) 16%, transparent);
+      color: var(--warning);
+      border-color: color-mix(in srgb, var(--warning) 40%, transparent);
+    }
+    .risk-badge-info {
+      background-color: color-mix(in srgb, var(--link) 14%, transparent);
+      color: var(--link);
+      border-color: color-mix(in srgb, var(--link) 35%, transparent);
+    }
+    .risk-badge-ok {
+      background-color: color-mix(in srgb, var(--success) 14%, transparent);
+      color: var(--success);
+      border-color: color-mix(in srgb, var(--success) 35%, transparent);
+    }
+    .finding-card.is-active {
+      border-color: var(--primary);
+      background-color: color-mix(in srgb, var(--primary) 7%, var(--card));
+      box-shadow: 0 0 0 1px color-mix(in srgb, var(--primary) 30%, transparent);
+    }
+    .finding-card.is-reviewed {
+      opacity: 0.78;
+    }
+    .doc-page {
+      background-color: var(--card);
+      border: 1px solid var(--border);
+      box-shadow: 0 4px 20px -8px rgba(0, 0, 0, 0.16);
+    }
+    .drop-zone-active {
+      border-color: var(--primary) !important;
+      background-color: color-mix(in srgb, var(--primary) 10%, var(--content)) !important;
+      color: var(--foreground) !important;
+    }
+    .scrollbar-thin::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    .scrollbar-thin::-webkit-scrollbar-thumb {
+      background-color: color-mix(in srgb, var(--muted-foreground) 30%, transparent);
+      border-radius: 999px;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    @keyframes scanMove {
+      0% { transform: translateY(-100%); }
+      100% { transform: translateY(360%); }
+    }
+    .scan-bar {
+      animation: scanMove 1.15s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-[var(--background)] text-[var(--foreground)] antialiased m-0 p-0">
+  <div class="h-screen h-[100dvh] overflow-hidden flex flex-col">
+
+    <!-- Top App Bar -->
+    <header class="shrink-0 z-30 bg-[var(--card)] border-b border-[var(--border)] px-3 sm:px-5 py-2.5 flex items-center justify-between gap-2">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-8 h-8 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] flex items-center justify-center shrink-0">
+          <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+            <path d="M14 2v6h6"/>
+            <circle cx="11" cy="14" r="2.5"/>
+            <path d="m15 18-2.2-2.2"/>
+          </svg>
+        </div>
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-sm font-semibold tracking-tight truncate">LetraChica</h1>
+            <span class="hidden sm:inline-flex text-xs px-1.5 py-0.5 rounded bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)]">Prototipo</span>
+          </div>
+          <p class="hidden sm:flex items-center gap-1.5 text-xs text-[var(--muted-foreground)] truncate">
+            <span class="inline-block w-1.5 h-1.5 rounded-full bg-[var(--success)] shrink-0"></span>
+            Análisis local en tu navegador · Tu archivo no se sube ni se guarda
+          </p>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <select id="docSelect" aria-label="Elegir contrato de ejemplo" class="text-xs sm:text-sm bg-[var(--content)] text-[var(--foreground)] border border-[var(--border)] rounded-lg px-2.5 py-1.5 max-w-[165px] sm:max-w-xs truncate focus:outline-none focus:ring-2 focus:ring-[var(--primary)]">
+          <option value="arrendamiento">Arrendamiento (4 págs.)</option>
+          <option value="freelance">Freelance software (3 págs.)</option>
+        </select>
+
+        <button id="openCustomBtn" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-[var(--secondary)] text-[var(--secondary-foreground)] border border-[var(--border)] hover:opacity-90 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+            <polyline points="17 8 12 3 7 8"/>
+            <line x1="12" y1="3" x2="12" y2="15"/>
+          </svg>
+          <span class="hidden sm:inline">Probar texto</span>
+        </button>
+
+        <button id="copySummaryBtn" type="button" class="inline-flex items-center gap-1.5 text-xs font-medium px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]">
+          <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="9" y="9" width="13" height="13" rx="2"/>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>
+          </svg>
+          <span class="hidden sm:inline">Copiar ficha</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Legal Disclaimer & Mobile Privacy Strip -->
+    <div role="note" class="shrink-0 bg-[var(--content)] border-b border-[var(--border)] px-3 sm:px-5 py-1 flex flex-wrap items-center justify-between gap-x-4 gap-y-0.5 text-xs text-[var(--muted-foreground)]">
+      <p class="flex sm:hidden items-center gap-1.5">
+        <span class="inline-block w-1.5 h-1.5 rounded-full bg-[var(--success)] shrink-0"></span>
+        Análisis local en tu navegador · Tu archivo no se sube ni se guarda
+      </p>
+      <p class="flex items-center gap-1.5">
+        <svg class="w-3.5 h-3.5 text-[var(--warning)] shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+          <circle cx="12" cy="12" r="10"/>
+          <line x1="12" y1="8" x2="12" y2="12"/>
+          <line x1="12" y1="16" x2="12.01" y2="16"/>
+        </svg>
+        <span>LetraChica resume documentos; no es asesoría legal</span>
+      </p>
+    </div>
+
+    <!-- Mobile Pane Switcher -->
+    <div class="lg:hidden shrink-0 z-20 bg-[var(--card)] border-b border-[var(--border)] px-3 py-2 flex items-center gap-2">
+      <button id="mobileTabSummary" type="button" class="flex-1 text-xs font-medium py-1.5 px-3 rounded-lg transition bg-[var(--primary)] text-[var(--primary-foreground)]">
+        Ficha (4 bloques)
+      </button>
+      <button id="mobileTabDoc" type="button" class="flex-1 text-xs font-medium py-1.5 px-3 rounded-lg transition bg-[var(--content)] text-[var(--muted-foreground)] border border-[var(--border)]">
+        Documento · <span id="mobilePageNum">Pág. 1</span>
+      </button>
+    </div>
+
+    <!-- Main Split Workspace -->
+    <main class="flex-1 min-h-0 overflow-hidden grid grid-cols-1 lg:grid-cols-12">
+
+      <!-- Left Pane: 4-Block Summary -->
+      <section id="summaryPane" class="lg:col-span-5 flex flex-col min-h-0 h-full overflow-hidden border-r border-[var(--border)] bg-[var(--background)]">
+        <!-- Compact Status & Filter Bar -->
+        <div class="shrink-0 px-3.5 sm:px-4 pt-3 pb-2.5 border-b border-[var(--border)] bg-[var(--content)] space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-1.5 flex-wrap" id="riskMetrics">
+              <!-- Populated by JS -->
+            </div>
+            <div class="flex items-center gap-2 text-xs text-[var(--muted-foreground)] tabular-nums">
+              <span id="reviewCount">0/0 revisados</span>
+              <div class="w-16 h-1.5 rounded-full bg-[var(--border)] overflow-hidden">
+                <div id="reviewBar" class="h-full bg-[var(--success)] transition-all duration-300" style="width:0%"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5" id="filterStrip">
+            <!-- Filter pills populated by JS -->
+          </div>
+        </div>
+
+        <!-- Scrollable 4 Blocks List -->
+        <div id="blocksContainer" class="flex-1 min-h-0 overflow-y-auto scrollbar-thin px-3.5 sm:px-4 py-3.5 space-y-4">
+          <!-- Populated by JS -->
+        </div>
+
+        <!-- Helpful Footer Tip -->
+        <div class="hidden lg:flex shrink-0 items-center justify-between gap-2 px-4 py-2 border-t border-[var(--border)] bg-[var(--content)] text-xs text-[var(--muted-foreground)]">
+          <span>Toca cualquier punto para saltar a la cita literal.</span>
+          <span class="font-mono text-xs">Tab · Enter/Espacio</span>
+        </div>
+      </section>
+
+      <!-- Right Pane: Document Viewer -->
+      <section id="docPane" class="hidden lg:flex lg:col-span-7 flex-col min-h-0 h-full overflow-hidden bg-[var(--content)] relative">
+        <!-- Viewer Toolbar -->
+        <div class="shrink-0 px-3.5 sm:px-5 py-2 border-b border-[var(--border)] bg-[var(--card)] flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <button id="backToSummaryBtn" type="button" class="lg:hidden inline-flex items-center gap-1 text-xs font-medium px-2 py-1 rounded border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)]">
+              ← Ficha
+            </button>
+            <span id="viewerDocTitle" class="text-xs sm:text-sm font-medium truncate">contrato_arrendamiento_2027.pdf</span>
+          </div>
+
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="prevPageBtn" type="button" aria-label="Página anterior" class="w-7 h-7 rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:opacity-80 flex items-center justify-center text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]">
+              ‹
+            </button>
+            <span class="text-xs font-mono tabular-nums px-2 text-[var(--muted-foreground)]">
+              <span id="currentUnitLabel">Pág.</span> <strong id="currentPageLabel" class="text-[var(--foreground)]">1</strong> / <span id="totalPagesLabel">4</span>
+            </span>
+            <button id="nextPageBtn" type="button" aria-label="Página siguiente" class="w-7 h-7 rounded-md border border-[var(--border)] bg-[var(--content)] text-[var(--foreground)] hover:opacity-80 flex items-center justify-center text-xs cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]">
+              ›
+            </button>
+          </div>
+        </div>
+
+        <!-- Scrollable Multi-Page Canvas -->
+        <div id="viewerScroll" class="flex-1 min-h-0 overflow-y-auto scrollbar-thin px-3 sm:px-6 lg:px-8 py-5 pb-40 lg:pb-24 space-y-6 scroll-smooth">
+          <!-- Pages rendered by JS -->
+        </div>
+
+        <!-- Floating Active Citation Inspector -->
+        <div id="activeBar" class="hidden fixed lg:absolute bottom-3 left-3 right-3 sm:left-5 sm:right-5 bg-[var(--card)] border border-[var(--border)] rounded-xl shadow-lg px-3.5 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5 z-30 lg:z-10">
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center gap-2 flex-wrap">
+              <span id="activeBarBadge" class="text-xs font-medium px-2 py-0.5 rounded-full border"></span>
+              <span id="activeBarTitle" class="text-xs sm:text-sm font-semibold truncate"></span>
+              <span id="activeBarPage" class="text-xs font-mono text-[var(--muted-foreground)]"></span>
+            </div>
+            <p id="activeBarTip" class="text-xs text-[var(--muted-foreground)] mt-1 leading-snug"></p>
+          </div>
+          <div class="flex items-center gap-1.5 shrink-0">
+            <button id="prevFindingBtn" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] hover:opacity-80 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]">
+              ← Anterior
+            </button>
+            <button id="nextFindingBtn" type="button" class="text-xs font-medium px-2.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] hover:opacity-90 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]">
+              Siguiente →
+            </button>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- Custom Text / Simulated Upload Modal -->
+  <div id="customModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/50" role="dialog" aria-modal="true" aria-labelledby="customModalTitle">
+    <div class="w-full max-w-xl bg-[var(--card)] border border-[var(--border)] rounded-2xl shadow-2xl overflow-hidden">
+      <div class="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between gap-2">
+        <div>
+          <h2 id="customModalTitle" class="text-sm font-semibold">Probar con tu propio texto o contrato</h2>
+          <p class="text-xs text-[var(--muted-foreground)]">Análisis local en tu navegador · Tu archivo no se sube ni se guarda.</p>
+        </div>
+        <button id="closeModalBtn" type="button" aria-label="Cerrar ventana" class="w-7 h-7 rounded-lg border border-[var(--border)] text-[var(--muted-foreground)] hover:text-[var(--foreground)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]">✕</button>
+      </div>
+
+      <div id="modalForm" class="p-5 space-y-3">
+        <div id="dropZone" class="border-2 border-dashed border-[var(--border)] rounded-xl p-3.5 text-center text-xs text-[var(--muted-foreground)] bg-[var(--content)] transition-colors">
+          <p>En la versión real arrastras un <strong>.pdf</strong> aquí. En este prototipo puedes soltar un <strong>.txt</strong> o pegar cláusulas abajo:</p>
+          <input id="fileInput" type="file" accept=".txt,.md" class="hidden" />
+          <button id="pickFileBtn" type="button" class="mt-2 px-2.5 py-1 rounded-md border border-[var(--border)] bg-[var(--card)] text-[var(--foreground)] font-medium cursor-pointer hover:opacity-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)]">
+            Cargar archivo .txt
+          </button>
+        </div>
+
+        <input id="customTitle" type="text" placeholder="Nombre del documento (ej. Contrato de servicios)" class="w-full text-sm px-3 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]" />
+
+        <textarea id="customText" rows="7" placeholder="Pega aquí párrafos con fechas (ej. 15 de marzo de 2027, 30 días), montos (ej. $500, 10%, multa), obligaciones (deberá, prohibido) o cláusulas delicadas (renovación automática, exclusividad, cesión de derechos)..." class="w-full text-xs sm:text-sm px-3 py-2 rounded-lg bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] focus:outline-none focus:ring-2 focus:ring-[var(--primary)]"></textarea>
+
+        <div class="flex items-center justify-between gap-2 pt-1">
+          <button id="loadSnippetBtn" type="button" class="text-xs text-[var(--link)] hover:underline cursor-pointer">
+            Insertar cláusulas de ejemplo
+          </button>
+          <div class="flex items-center gap-2">
+            <button id="cancelModalBtn" type="button" class="text-xs font-medium px-3 py-1.5 rounded-lg border border-[var(--border)] bg-[var(--content)] cursor-pointer">Cancelar</button>
+            <button id="analyzeCustomBtn" type="button" class="text-xs font-medium px-3.5 py-1.5 rounded-lg bg-[var(--primary)] text-[var(--primary-foreground)] cursor-pointer hover:opacity-90">
+              Analizar ahora
+            </button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Scanning State -->
+      <div id="modalScanning" class="hidden p-10 text-center space-y-4">
+        <div class="mx-auto w-24 h-28 rounded-lg border border-[var(--border)] bg-[var(--content)] relative overflow-hidden">
+          <div class="p-3 space-y-2 opacity-40">
+            <div class="h-2 bg-[var(--muted-foreground)] rounded w-3/4"></div>
+            <div class="h-2 bg-[var(--muted-foreground)] rounded w-full"></div>
+            <div class="h-2 bg-[var(--muted-foreground)] rounded w-5/6"></div>
+            <div class="h-2 bg-[var(--muted-foreground)] rounded w-2/3"></div>
+            <div class="h-2 bg-[var(--muted-foreground)] rounded w-full"></div>
+          </div>
+          <div class="scan-bar absolute inset-x-0 top-0 h-8 bg-[var(--primary)] opacity-25 border-b-2 border-[var(--primary)]"></div>
+        </div>
+        <div>
+          <p class="text-sm font-medium">Detectando fechas, montos y letra chica…</p>
+          <p class="text-xs text-[var(--muted-foreground)] mt-1">Generando citas literales verificables por bloque</p>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" role="status" aria-live="polite" class="hidden fixed bottom-28 lg:bottom-24 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-[var(--foreground)] text-[var(--background)] text-xs font-medium shadow-lg"></div>
+
+  <script>
+    const BLOCK_META = {
+      fechas: {
+        label: 'Fechas clave',
+        short: 'Fechas',
+        desc: 'Plazos, vigencia y avisos',
+        icon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>`
+      },
+      montos: {
+        label: 'Montos y penalidades',
+        short: 'Montos',
+        desc: 'Pagos, depósitos y multas',
+        icon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>`
+      },
+      compromisos: {
+        label: 'Compromisos',
+        short: 'Compromisos',
+        desc: 'Obligaciones y prohibiciones',
+        icon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>`
+      },
+      clausulas: {
+        label: 'Cláusulas llamativas',
+        short: 'Letra chica',
+        desc: 'Riesgos y puntos inusuales',
+        icon: `<svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M10.29 3.86 1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>`
+      }
+    };
+
+    const RISK_META = {
+      high: { label: 'Alerta alta', class: 'risk-badge-high' },
+      medium: { label: 'Revisar', class: 'risk-badge-medium' },
+      info: { label: 'Dato clave', class: 'risk-badge-info' }
+    };
+
+    const SAMPLE_DOCS = {
+      arrendamiento: {
+        id: 'arrendamiento',
+        title: 'contrato_arrendamiento_2027.pdf',
+        subtitle: 'Contrato de Arrendamiento de Vivienda · Quito',
+        pages: [
+          {
+            num: 1,
+            heading: 'CONTRATO DE ARRENDAMIENTO DE INMUEBLE',
+            paragraphs: [
+              {
+                text: 'En la ciudad de San Francisco de Quito, comparecen por una parte la señora Elena Morales Paredes, en adelante denominada LA ARRENDADORA, y por otra parte el señor Mateo Villavicencio Ruiz, en adelante denominado EL ARRENDATARIO, quienes convienen celebrar el presente contrato de arrendamiento sujeto a las siguientes cláusulas.'
+              },
+              {
+                heading: 'PRIMERA. — OBJETO',
+                text: 'LA ARRENDADORA entrega en arrendamiento el departamento N.º 402 del Edificio Mirador del Parque, destinado exclusivamente para vivienda familiar de hasta dos personas, junto con un estacionamiento cubierto (N.º 14) y una bodega auxiliar.'
+              },
+              {
+                heading: 'SEGUNDA. — PLAZO Y VIGENCIA',
+                text: 'El presente contrato tendrá una duración forzosa de doce (12) meses, contados desde el 1 de enero de 2027 hasta el 31 de diciembre de 2027. Durante este período ninguna de las partes podrá dar por terminado el acuerdo salvo las causales expresas aquí pactadas.'
+              }
+            ]
+          },
+          {
+            num: 2,
+            heading: 'CONDICIONES ECONÓMICAS Y PAGOS',
+            paragraphs: [
+              {
+                heading: 'TERCERA. — CANON DE ARRENDAMIENTO',
+                text: 'El canon mensual de arrendamiento se fija en la suma de seiscientos cincuenta dólares de los Estados Unidos de América ($650,00 USD). El pago deberá efectuarse por adelantado entre el día 1 y el día 5 de cada mes calendario mediante transferencia bancaria a la cuenta designada.'
+              },
+              {
+                heading: 'CUARTA. — ALÍCUOTA Y SERVICIOS BÁSICOS',
+                text: 'Adicionalmente al canon mensual, EL ARRENDATARIO asumirá íntegramente el pago de la alícuota de condominio ($65,00 USD mensuales), así como los consumos de energía eléctrica, agua potable, gas centralizado e internet desde la entrega de llaves.'
+              },
+              {
+                heading: 'QUINTA. — INTERÉS POR MORA',
+                text: 'Si el pago no se acredita hasta las 23h59 del día 5 del mes correspondiente, se aplicará un recargo moratorio del 1,5% diario sobre el saldo vencido por cada día de retraso, sin necesidad de requerimiento judicial o extrajudicial previo.'
+              },
+              {
+                heading: 'SEXTA. — DEPÓSITO EN GARANTÍA',
+                text: 'Al momento de la firma, EL ARRENDATARIO entrega en calidad de garantía la cantidad de mil trescientos dólares ($1.300,00 USD), equivalentes a dos (2) meses de arriendo. Este valor no podrá imputarse al pago de los últimos meses de renta.'
+              }
+            ]
+          },
+          {
+            num: 3,
+            heading: 'USO, TERMINACIÓN Y RENOVACIÓN',
+            paragraphs: [
+              {
+                heading: 'SÉPTIMA. — PROHIBICIÓN DE SUBARRIENDO',
+                text: 'Queda expresamente prohibido subarrendar total o parcialmente el inmueble, ceder el contrato o publicarlo en plataformas de alojamiento temporal (como Airbnb o similares) sin autorización previa y por escrito de LA ARRENDADORA. El incumplimiento faculta la terminación inmediata.'
+              },
+              {
+                heading: 'OCTAVA. — TERMINACIÓN ANTICIPADA',
+                text: 'En caso de que EL ARRENDATARIO decida desocupar el inmueble antes del cumplimiento del plazo forzoso, deberá cancelar una penalidad equivalente a dos (2) meses de canon vigente ($1.300,00 USD) en concepto de indemnización por lucro cesante.'
+              },
+              {
+                heading: 'NOVENA. — PREAVISO Y RENOVACIÓN AUTOMÁTICA',
+                text: 'Si ninguna de las partes notifica por escrito su intención de no continuar con al menos sesenta (60) días de anticipación a la fecha de vencimiento, el contrato se renovará automáticamente por un período igual de doce (12) meses con un incremento automático del 8% sobre el canon vigente.'
+              }
+            ]
+          },
+          {
+            num: 4,
+            heading: 'ACCESO, MANTENIMIENTO Y DEVOLUCIÓN',
+            paragraphs: [
+              {
+                heading: 'DÉCIMA. — INSPECCIONES Y VISITAS',
+                text: 'LA ARRENDADORA o sus representantes podrán ingresar al inmueble para realizar inspecciones técnicas o mostrarlo a eventuales compradores o nuevos inquilinos, cursando un aviso simple por mensajería con al menos doce (12) horas de anticipación.'
+              },
+              {
+                heading: 'DÉCIMA PRIMERA. — ESTADO DE DEVOLUCIÓN',
+                text: 'Al finalizar la relación contractual, EL ARRENDATARIO se compromete a entregar el departamento en óptimas condiciones de limpieza y recién pintado del mismo color blanco marfil original, presentando certificados de estar al día en todos los servicios.'
+              },
+              {
+                heading: 'DÉCIMA SEGUNDA. — RESTITUCIÓN DE LA GARANTÍA',
+                text: 'LA ARRENDADORA devolverá el saldo del depósito en garantía dentro de los cuarenta y cinco (45) días calendario posteriores a la entrega de llaves, una vez descontados los valores por reparaciones, pintura o deudas pendientes que se estimen pertinentes según criterio de LA ARRENDADORA.'
+              }
+            ]
+          }
+        ],
+        findings: [
+          {
+            id: 'f1',
+            block: 'fechas',
+            risk: 'info',
+            page: 1,
+            title: 'Vigencia forzosa de 12 meses',
+            value: '1 ene 2027 – 31 dic 2027',
+            summary: 'El contrato empieza el 1 de enero de 2027 y vence el 31 de diciembre de 2027.',
+            quote: 'una duración forzosa de doce (12) meses, contados desde el 1 de enero de 2027 hasta el 31 de diciembre de 2027',
+            tip: 'Marca el 1 de noviembre de 2027 en tu calendario para no pasarte del preaviso.'
+          },
+          {
+            id: 'f2',
+            block: 'fechas',
+            risk: 'info',
+            page: 2,
+            title: 'Ventana mensual de pago',
+            value: 'Del día 1 al 5',
+            summary: 'Debes transferir por adelantado dentro de los primeros cinco días de cada mes.',
+            quote: 'entre el día 1 y el día 5 de cada mes calendario',
+            tip: 'Pide un día de gracia adicional (ej. hasta el 7 o 10) si tu sueldo llega a inicios de mes.'
+          },
+          {
+            id: 'f3',
+            block: 'fechas',
+            risk: 'medium',
+            page: 3,
+            title: 'Preaviso largo para no renovar',
+            value: '60 días antes',
+            summary: 'Debes notificar por escrito dos meses antes del vencimiento para evitar renovación.',
+            quote: 'con al menos sesenta (60) días de anticipación a la fecha de vencimiento',
+            tip: 'Lo habitual es 30 días. Conviene bajarlo y especificar correo válido para la notificación.'
+          },
+          {
+            id: 'f4',
+            block: 'montos',
+            risk: 'info',
+            page: 2,
+            title: 'Canon mensual base',
+            value: '$650 / mes',
+            summary: 'Renta fija sin incluir alícuota ni servicios básicos.',
+            quote: 'seiscientos cincuenta dólares de los Estados Unidos de América ($650,00 USD)',
+            tip: 'Suma los $65 de alícuota: tu costo fijo real mensual sin servicios es $715.'
+          },
+          {
+            id: 'f5',
+            block: 'montos',
+            risk: 'info',
+            page: 2,
+            title: 'Depósito retenido al inicio',
+            value: '$1.300 (2 meses)',
+            summary: 'Dos meses de garantía que no puedes usar para cubrir las últimas rentas.',
+            quote: 'la cantidad de mil trescientos dólares ($1.300,00 USD), equivalentes a dos (2) meses de arriendo',
+            tip: 'Toma fotos y video con fecha del estado inicial al recibir las llaves.'
+          },
+          {
+            id: 'f6',
+            block: 'montos',
+            risk: 'high',
+            page: 2,
+            title: 'Recargo por mora muy alto',
+            value: '1,5% diario',
+            summary: 'Equivale a ~45% mensual sobre el saldo vencido desde el día 6 sin aviso previo.',
+            quote: 'un recargo moratorio del 1,5% diario sobre el saldo vencido',
+            tip: 'Pregunta: "¿Podemos bajar la mora a un cargo fijo o al interés legal mensual tras 5 días de gracia?"'
+          },
+          {
+            id: 'f7',
+            block: 'montos',
+            risk: 'medium',
+            page: 3,
+            title: 'Penalidad por salida anticipada',
+            value: '$1.300 (2 meses)',
+            summary: 'Si terminas antes del año pierdes el equivalente a dos meses de canon.',
+            quote: 'una penalidad equivalente a dos (2) meses de canon vigente ($1.300,00 USD)',
+            tip: 'Negocia reducirla a 1 mes si avisas con 30 días o si presentas un inquilino de reemplazo.'
+          },
+          {
+            id: 'f8',
+            block: 'compromisos',
+            risk: 'info',
+            page: 2,
+            title: 'Alícuota y servicios a tu cargo',
+            value: '+$65 / mes + consumos',
+            summary: 'Además de la renta, pagas administración, luz, agua, gas e internet.',
+            quote: 'el pago de la alícuota de condominio ($65,00 USD mensuales), así como los consumos de energía eléctrica, agua potable, gas centralizado e internet',
+            tip: 'Verifica que el medidor esté en cero y sin planillas atrasadas antes de firmar.'
+          },
+          {
+            id: 'f9',
+            block: 'compromisos',
+            risk: 'medium',
+            page: 3,
+            title: 'Prohibido subarrendar o Airbnb',
+            value: 'Causal de desalojo',
+            summary: 'No puedes compartir ni rentar por días sin permiso escrito; incumplirlo termina el contrato.',
+            quote: 'prohibido subarrendar total o parcialmente el inmueble, ceder el contrato o publicarlo en plataformas de alojamiento temporal',
+            tip: 'Si piensas compartir gastos con un roommate, déjalo autorizado desde el anexo.'
+          },
+          {
+            id: 'f10',
+            block: 'compromisos',
+            risk: 'medium',
+            page: 4,
+            title: 'Devolución recién pintado',
+            value: 'Pintura blanco marfil',
+            summary: 'Tienes que pintar todo el departamento antes de salir aunque el desgaste sea normal.',
+            quote: 'recién pintado del mismo color blanco marfil original',
+            tip: 'Pide aclarar que el "desgaste normal por uso" no se descuenta de la garantía.'
+          },
+          {
+            id: 'f11',
+            block: 'clausulas',
+            risk: 'high',
+            page: 3,
+            title: 'Renovación automática con subida del 8%',
+            value: '+$52 / mes automático',
+            summary: 'Si olvidas el preaviso de 60 días, te renuevan un año entero subiendo a $702/mes.',
+            quote: 'el contrato se renovará automáticamente por un período igual de doce (12) meses con un incremento automático del 8%',
+            tip: 'Pregunta: "¿Podemos dejar la renovación con aviso mutuo o topar el ajuste a la inflación anual?"'
+          },
+          {
+            id: 'f12',
+            block: 'clausulas',
+            risk: 'high',
+            page: 4,
+            title: 'Visitas con solo 12 horas de aviso',
+            value: 'Acceso rápido',
+            summary: 'El propietario puede entrar para inspecciones o ventas avisando por WhatsApp medio día antes.',
+            quote: 'cursando un aviso simple por mensajería con al menos doce (12) horas de anticipación',
+            tip: 'Pide mínimo 48 horas de aviso y solo en horario hábil con tu presencia.'
+          },
+          {
+            id: 'f13',
+            block: 'clausulas',
+            risk: 'medium',
+            page: 4,
+            title: 'Garantía sujeta a criterio unilateral',
+            value: 'Hasta 45 días',
+            summary: 'Demoran 45 días en devolver el depósito y los descuentos dependen del criterio del dueño.',
+            quote: 'dentro de los cuarenta y cinco (45) días calendario posteriores a la entrega de llaves, una vez descontados los valores por reparaciones, pintura o deudas pendientes que se estimen pertinentes según criterio de LA ARRENDADORA',
+            tip: 'Exige acta de entrega firmada el mismo día, facturas de respaldo y devolución en 15 días.'
+          }
+        ]
+      },
+      freelance: {
+        id: 'freelance',
+        title: 'contrato_freelance_plataforma.pdf',
+        subtitle: 'Prestación de Servicios de Desarrollo Web · Remoto',
+        pages: [
+          {
+            num: 1,
+            heading: 'ACUERDO DE PRESTACIÓN DE SERVICIOS FREELANCE',
+            paragraphs: [
+              {
+                text: 'Entre NOVA RETAIL S.A. (EL CLIENTE) y la persona desarrolladora independiente (EL PROVEEDOR), se acuerda el diseño y desarrollo del portal de pedidos en línea descrito en el Anexo A.'
+              },
+              {
+                heading: 'PRIMERA. — ALCANCE Y REVISIONES',
+                text: 'EL PROVEEDOR ejecutará las rondas de cambios y ajustes que sean necesarias sin costo adicional siempre que dichas modificaciones se mantengan dentro del espíritu general del proyecto, hasta obtener la entera satisfacción de la gerencia comercial.'
+              },
+              {
+                heading: 'SEGUNDA. — CRONOGRAMA DE ENTREGA',
+                text: 'La entrega de la versión funcional mínima (MVP) queda programada para el 15 de marzo de 2027, debiendo EL CLIENTE entregar los accesos y contenidos visuales dentro de los cinco días hábiles siguientes a la firma.'
+              }
+            ]
+          },
+          {
+            num: 2,
+            heading: 'HONORARIOS, FACTURACIÓN Y RETRASOS',
+            paragraphs: [
+              {
+                heading: 'TERCERA. — HONORARIOS Y FORMA DE PAGO',
+                text: 'El valor total fijo del proyecto será de cuatro mil ochocientos dólares ($4.800,00 USD), facturado en tres hitos: 30% al inicio, 50% contra demostración y 20% restante retenido hasta la aprobación final en producción.'
+              },
+              {
+                heading: 'CUARTA. — PLAZO DE PAGO',
+                text: 'Cada factura debidamente emitida será cancelada por EL CLIENTE dentro de los cuarenta y cinco (45) días calendario posteriores a su recepción en el departamento contable.'
+              },
+              {
+                heading: 'QUINTA. — PENALIDAD POR ATRASO',
+                text: 'Cualquier retraso en las fechas parciales o finales imputable a EL PROVEEDOR generará una multa del 2% semanal sobre el valor total del contrato, descontable directamente del siguiente pago.'
+              }
+            ]
+          },
+          {
+            num: 3,
+            heading: 'PROPIEDAD INTELECTUAL, GARANTÍA Y RESTRICCIONES',
+            paragraphs: [
+              {
+                heading: 'SEXTA. — CESIÓN TOTAL DE PROPIEDAD INTELECTUAL',
+                text: 'EL PROVEEDOR cede de forma exclusiva, mundial y definitiva todos los derechos patrimoniales sobre el código fuente, librerías, utilidades y componentes reutilizables creados antes o durante la ejecución de este contrato, sin pago adicional.'
+              },
+              {
+                heading: 'SÉPTIMA. — GARANTÍA POST-ENTREGA',
+                text: 'Se establece un período de soporte y corrección de errores sin costo durante noventa (90) días calendario contados desde el paso a producción.'
+              },
+              {
+                heading: 'OCTAVA. — CONFIDENCIALIDAD Y PORTAFOLIO',
+                text: 'EL PROVEEDOR mantendrá estricta confidencialidad sobre información técnica o comercial durante cinco (5) años, y se abstendrá de exhibir el proyecto o su nombre en portafolios públicos sin autorización escrita.'
+              },
+              {
+                heading: 'NOVENA. — CLÁUSULA DE NO COMPETENCIA',
+                text: 'Durante la vigencia y por dieciocho (18) meses adicionales después de concluido el contrato, EL PROVEEDOR no podrá desarrollar soluciones de comercio electrónico para ninguna empresa que opere en el mismo rubro comercial en Latinoamérica.'
+              }
+            ]
+          }
+        ],
+        findings: [
+          {
+            id: 'g1',
+            block: 'fechas',
+            risk: 'info',
+            page: 1,
+            title: 'Fecha límite del MVP',
+            value: '15 mar 2027',
+            summary: 'Entrega funcional comprometida con 5 días hábiles de margen para recibir accesos del cliente.',
+            quote: 'queda programada para el 15 de marzo de 2027',
+            tip: 'Añade que el reloj se pausa si el cliente se demora en enviarte textos, logos o accesos.'
+          },
+          {
+            id: 'g2',
+            block: 'fechas',
+            risk: 'medium',
+            page: 2,
+            title: 'Pago a 45 días tras factura',
+            value: 'Net-45',
+            summary: 'Podrías terminar un hito y esperar mes y medio para recibir el dinero.',
+            quote: 'dentro de los cuarenta y cinco (45) días calendario posteriores a su recepción',
+            tip: 'Negocia pago Net-15 o vincula el hito final a la entrega de credenciales de producción.'
+          },
+          {
+            id: 'g3',
+            block: 'fechas',
+            risk: 'info',
+            page: 3,
+            title: 'Garantía post-lanzamiento',
+            value: '90 días gratis',
+            summary: 'Tres meses de soporte y corrección de bugs sin cobro adicional.',
+            quote: 'durante noventa (90) días calendario contados desde el paso a producción',
+            tip: 'Aclara que solo cubre errores de lo entregado, no nuevas funcionalidades.'
+          },
+          {
+            id: 'g4',
+            block: 'montos',
+            risk: 'info',
+            page: 2,
+            title: 'Honorario total fijo',
+            value: '$4.800 USD',
+            summary: 'Dividido en 30% anticipo ($1.440), 50% demo ($2.400) y 20% final ($960).',
+            quote: 'cuatro mil ochocientos dólares ($4.800,00 USD), facturado en tres hitos',
+            tip: 'Verifica si el monto incluye impuestos/retenciones o es neto a recibir.'
+          },
+          {
+            id: 'g5',
+            block: 'montos',
+            risk: 'medium',
+            page: 2,
+            title: 'Multa semanal por retraso',
+            value: '2% por semana',
+            summary: 'Se descuenta directo del pago sin fijar un tope máximo.',
+            quote: 'una multa del 2% semanal sobre el valor total del contrato',
+            tip: 'Propón un tope (ej. máximo 10% del valor) y excluye retrasos causados por feedback lento.'
+          },
+          {
+            id: 'g6',
+            block: 'compromisos',
+            risk: 'info',
+            page: 3,
+            title: 'Confidencialidad y sin portafolio',
+            value: '5 años NDA',
+            summary: 'No puedes divulgar datos técnicos ni mostrar el sitio en tu portafolio sin permiso escrito.',
+            quote: 'confidencialidad sobre información técnica o comercial durante cinco (5) años, y se abstendrá de exhibir el proyecto o su nombre en portafolios públicos',
+            tip: 'Pide autorización para al menos mencionar el tipo de solución de forma anónima.'
+          },
+          {
+            id: 'g7',
+            block: 'clausulas',
+            risk: 'high',
+            page: 1,
+            title: 'Cambios ilimitados y subjetivos',
+            value: 'Riesgo de scope creep',
+            summary: '"Dentro del espíritu del proyecto" y "entera satisfacción" abren la puerta a trabajo infinito.',
+            quote: 'las rondas de cambios y ajustes que sean necesarias sin costo adicional siempre que dichas modificaciones se mantengan dentro del espíritu general del proyecto',
+            tip: 'Limítalo a 2 rondas de revisión por hito y tarifa por hora para extras.'
+          },
+          {
+            id: 'g8',
+            block: 'clausulas',
+            risk: 'high',
+            page: 3,
+            title: 'Cedés hasta tu código previo',
+            value: 'Pérdida de librerías propias',
+            summary: 'La cesión incluye utilidades y componentes reutilizables creados ANTES del contrato.',
+            quote: 'librerías, utilidades y componentes reutilizables creados antes o durante la ejecución de este contrato',
+            tip: 'Cambia "antes o durante" por "exclusivamente creados para EL CLIENTE durante este contrato" y otorga licencia sobre tus librerías base.'
+          },
+          {
+            id: 'g9',
+            block: 'clausulas',
+            risk: 'high',
+            page: 3,
+            title: 'No competencia regional de 18 meses',
+            value: 'Bloqueo laboral',
+            summary: 'Te prohíbe hacer e-commerce en el mismo rubro en toda Latinoamérica por año y medio.',
+            quote: 'por dieciocho (18) meses adicionales después de concluido el contrato, EL PROVEEDOR no podrá desarrollar soluciones de comercio electrónico para ninguna empresa que opere en el mismo rubro comercial en Latinoamérica',
+            tip: 'Elimínala o limítala estrictamente a no reutilizar el diseño/lógica exacta con un competidor directo.'
+          }
+        ]
+      }
+    };
+
+    const state = {
+      docId: 'arrendamiento',
+      customDocs: {},
+      filter: 'all', // all | high | fechas | montos | compromisos | clausulas
+      activeFindingId: null,
+      reviewed: {}, // key: `${docId}:${findingId}` -> bool
+      mobileTab: 'summary',
+      currentPage: 1
+    };
+
+    const el = {
+      docSelect: document.getElementById('docSelect'),
+      riskMetrics: document.getElementById('riskMetrics'),
+      reviewCount: document.getElementById('reviewCount'),
+      reviewBar: document.getElementById('reviewBar'),
+      filterStrip: document.getElementById('filterStrip'),
+      blocksContainer: document.getElementById('blocksContainer'),
+      viewerDocTitle: document.getElementById('viewerDocTitle'),
+      viewerScroll: document.getElementById('viewerScroll'),
+      currentPageLabel: document.getElementById('currentPageLabel'),
+      currentUnitLabel: document.getElementById('currentUnitLabel'),
+      totalPagesLabel: document.getElementById('totalPagesLabel'),
+      mobilePageNum: document.getElementById('mobilePageNum'),
+      prevPageBtn: document.getElementById('prevPageBtn'),
+      nextPageBtn: document.getElementById('nextPageBtn'),
+      activeBar: document.getElementById('activeBar'),
+      activeBarBadge: document.getElementById('activeBarBadge'),
+      activeBarTitle: document.getElementById('activeBarTitle'),
+      activeBarPage: document.getElementById('activeBarPage'),
+      activeBarTip: document.getElementById('activeBarTip'),
+      prevFindingBtn: document.getElementById('prevFindingBtn'),
+      nextFindingBtn: document.getElementById('nextFindingBtn'),
+      summaryPane: document.getElementById('summaryPane'),
+      docPane: document.getElementById('docPane'),
+      mobileTabSummary: document.getElementById('mobileTabSummary'),
+      mobileTabDoc: document.getElementById('mobileTabDoc'),
+      backToSummaryBtn: document.getElementById('backToSummaryBtn'),
+      copySummaryBtn: document.getElementById('copySummaryBtn'),
+      openCustomBtn: document.getElementById('openCustomBtn'),
+      customModal: document.getElementById('customModal'),
+      closeModalBtn: document.getElementById('closeModalBtn'),
+      cancelModalBtn: document.getElementById('cancelModalBtn'),
+      modalForm: document.getElementById('modalForm'),
+      modalScanning: document.getElementById('modalScanning'),
+      dropZone: document.getElementById('dropZone'),
+      customTitle: document.getElementById('customTitle'),
+      customText: document.getElementById('customText'),
+      analyzeCustomBtn: document.getElementById('analyzeCustomBtn'),
+      loadSnippetBtn: document.getElementById('loadSnippetBtn'),
+      pickFileBtn: document.getElementById('pickFileBtn'),
+      fileInput: document.getElementById('fileInput'),
+      toast: document.getElementById('toast')
+    };
+
+    const MAX_CUSTOM_FINDINGS = 20;
+    const RISK_PRIORITY = { high: 3, medium: 2, info: 1 };
+
+    function getDoc() {
+      return state.customDocs[state.docId] || SAMPLE_DOCS[state.docId];
+    }
+
+    function formatUnit(doc, num) {
+      return doc.hasRealPages === false ? `Bloque ${num}` : `Pág. ${num}`;
+    }
+
+    function formatUnitShortLabel(doc) {
+      return doc.hasRealPages === false ? 'Bloque' : 'Pág.';
+    }
+
+    function formatUnitHeader(doc, num, total) {
+      return doc.hasRealPages === false ? `BLOQUE ${num} / ${total}` : `PÁGINA ${num} / ${total}`;
+    }
+
+    function formatUnitDemo(doc) {
+      return doc.hasRealPages === false ? 'este bloque' : 'esta página';
+    }
+
+    function formatUnitCount(doc, n) {
+      if (doc.hasRealPages === false) return `${n} ${n === 1 ? 'bloque' : 'bloques'}`;
+      return `${n} ${n === 1 ? 'pág.' : 'págs.'}`;
+    }
+
+    function escapeHtml(str) {
+      return str
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function showToast(msg, duration = 2600) {
+      el.toast.textContent = msg;
+      el.toast.classList.remove('hidden');
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => el.toast.classList.add('hidden'), duration);
+    }
+
+    function getFilteredFindings(doc) {
+      if (state.filter === 'all') return doc.findings;
+      if (state.filter === 'high') return doc.findings.filter(f => f.risk === 'high');
+      return doc.findings.filter(f => f.block === state.filter);
+    }
+
+    function setMobileTab(tab) {
+      state.mobileTab = tab;
+      const isSummary = tab === 'summary';
+      el.summaryPane.classList.toggle('hidden', !isSummary);
+      el.summaryPane.classList.toggle('flex', isSummary);
+      el.docPane.classList.toggle('hidden', isSummary);
+      el.docPane.classList.toggle('flex', !isSummary);
+
+      el.mobileTabSummary.className = isSummary
+        ? 'flex-1 text-xs font-medium py-1.5 px-3 rounded-lg transition bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'flex-1 text-xs font-medium py-1.5 px-3 rounded-lg transition bg-[var(--content)] text-[var(--muted-foreground)] border border-[var(--border)]';
+      el.mobileTabDoc.className = !isSummary
+        ? 'flex-1 text-xs font-medium py-1.5 px-3 rounded-lg transition bg-[var(--primary)] text-[var(--primary-foreground)]'
+        : 'flex-1 text-xs font-medium py-1.5 px-3 rounded-lg transition bg-[var(--content)] text-[var(--muted-foreground)] border border-[var(--border)]';
+    }
+
+    function renderMetricsAndFilters() {
+      const doc = getDoc();
+      const high = doc.findings.filter(f => f.risk === 'high').length;
+      const med = doc.findings.filter(f => f.risk === 'medium').length;
+      const info = doc.findings.filter(f => f.risk === 'info').length;
+      const done = doc.findings.filter(f => state.reviewed[`${doc.id}:${f.id}`]).length;
+      const total = doc.findings.length;
+
+      el.riskMetrics.innerHTML = `
+        <span class="text-xs font-medium px-2 py-0.5 rounded-full border risk-badge-high">${high} ${high === 1 ? 'alta' : 'altas'}</span>
+        <span class="text-xs font-medium px-2 py-0.5 rounded-full border risk-badge-medium">${med} ${med === 1 ? 'media' : 'medias'}</span>
+        <span class="text-xs font-medium px-2 py-0.5 rounded-full border risk-badge-info">${info} info</span>
+      `;
+      el.reviewCount.textContent = `${done}/${total} revisados`;
+      el.reviewBar.style.width = `${total ? Math.round((done / total) * 100) : 0}%`;
+
+      const filters = [
+        { id: 'all', label: `Todos (${total})` },
+        { id: 'high', label: `Alertas altas (${high})` },
+        { id: 'fechas', label: 'Fechas' },
+        { id: 'montos', label: 'Montos' },
+        { id: 'compromisos', label: 'Compromisos' },
+        { id: 'clausulas', label: 'Letra chica' }
+      ];
+
+      el.filterStrip.innerHTML = filters.map(f => {
+        const active = state.filter === f.id;
+        return `
+          <button type="button" data-filter="${f.id}" aria-pressed="${active ? 'true' : 'false'}" class="shrink-0 whitespace-nowrap text-xs font-medium px-2.5 py-1 rounded-full border transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${
+            active
+              ? 'bg-[var(--primary)] text-[var(--primary-foreground)] border-[var(--primary)]'
+              : 'bg-[var(--card)] text-[var(--muted-foreground)] border-[var(--border)] hover:text-[var(--foreground)]'
+          }">${f.label}</button>
+        `;
+      }).join('');
+
+      el.filterStrip.querySelectorAll('button').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.filter = btn.dataset.filter;
+          renderMetricsAndFilters();
+          renderBlocks();
+        });
+      });
+    }
+
+    function renderBlocks() {
+      const doc = getDoc();
+      const filtered = getFilteredFindings(doc);
+      const order = ['fechas', 'montos', 'compromisos', 'clausulas'];
+
+      const truncationBanner = doc.truncated ? `
+        <div role="alert" class="rounded-xl border risk-badge-medium px-3 py-2 text-xs leading-snug">
+          <strong>Tope alcanzado:</strong> se muestran los primeros ${doc.findings.length} de ${doc.totalDetected} hallazgos detectados. Divide el texto para analizarlo completo.
+        </div>
+      ` : '';
+
+      if (filtered.length === 0) {
+        el.blocksContainer.innerHTML = truncationBanner + `
+          <div class="text-center py-10 text-sm text-[var(--muted-foreground)]">
+            No hay hallazgos para este filtro.
+          </div>
+        `;
+        return;
+      }
+
+      el.blocksContainer.innerHTML = truncationBanner + order.map(blockKey => {
+        const items = filtered.filter(f => f.block === blockKey);
+        if (!items.length) return '';
+        const meta = BLOCK_META[blockKey];
+
+        return `
+          <div class="space-y-2">
+            <div class="flex items-center justify-between gap-2 px-0.5">
+              <div class="flex items-center gap-2">
+                <span class="text-[var(--primary)]">${meta.icon}</span>
+                <h2 class="text-xs font-semibold uppercase tracking-wide text-[var(--foreground)]">${meta.label}</h2>
+                <span class="text-xs text-[var(--muted-foreground)]">· ${items.length}</span>
+              </div>
+              <span class="text-xs text-[var(--muted-foreground)] hidden sm:inline">${meta.desc}</span>
+            </div>
+            <div class="space-y-2">
+              ${items.map(f => {
+                const isActive = state.activeFindingId === f.id;
+                const isReviewed = !!state.reviewed[`${doc.id}:${f.id}`];
+                const rMeta = RISK_META[f.risk] || RISK_META.info;
+                const unitText = formatUnit(doc, f.page);
+                return `
+                  <article data-card-id="${f.id}" tabindex="0" role="button" aria-pressed="${isActive ? 'true' : 'false'}" aria-label="${escapeHtml(`${f.title}, ${rMeta.label}, ${unitText}`)}" class="finding-card ${isActive ? 'is-active' : ''} ${isReviewed ? 'is-reviewed' : ''} bg-[var(--card)] border border-[var(--border)] rounded-xl p-3 transition cursor-pointer hover:border-[var(--primary)]">
+                    <div class="flex items-start justify-between gap-2">
+                      <div class="min-w-0 flex-1">
+                        <div class="flex items-center gap-1.5 flex-wrap mb-1">
+                          <span class="text-xs font-medium px-1.5 py-0.5 rounded border ${rMeta.class}">${rMeta.label}</span>
+                          <span class="text-xs font-mono text-[var(--muted-foreground)]">${unitText}</span>
+                        </div>
+                        <h3 class="text-sm font-semibold leading-snug ${isReviewed ? 'line-through decoration-[var(--muted-foreground)]' : ''}">${escapeHtml(f.title)}</h3>
+                      </div>
+                      <button type="button" data-check-id="${f.id}" aria-label="${isReviewed ? 'Marcar pendiente' : 'Marcar revisado'}" aria-pressed="${isReviewed ? 'true' : 'false'}" title="${isReviewed ? 'Marcar pendiente' : 'Marcar revisado'}" class="shrink-0 w-6 h-6 rounded-md border flex items-center justify-center transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--primary)] ${
+                        isReviewed
+                          ? 'bg-[var(--success)] border-[var(--success)] text-[var(--primary-foreground)]'
+                          : 'border-[var(--border)] bg-[var(--content)] text-transparent hover:border-[var(--primary)]'
+                      }">
+                        <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"><polyline points="20 6 9 17 4 12"/></svg>
+                      </button>
+                    </div>
+                    <p class="text-xs text-[var(--muted-foreground)] mt-1.5 leading-relaxed">${escapeHtml(f.summary)}</p>
+                    <div class="mt-2.5 flex items-center justify-between gap-2">
+                      <span class="text-xs font-mono font-medium px-2 py-0.5 rounded bg-[var(--content)] border border-[var(--border)] text-[var(--foreground)] truncate max-w-[70%]">${escapeHtml(f.value)}</span>
+                      <span class="text-xs font-medium text-[var(--link)] shrink-0">Ver cita →</span>
+                    </div>
+                    ${isActive && f.tip ? `
+                      <div class="mt-2.5 pt-2.5 border-t border-[var(--border)] text-xs text-[var(--foreground)] bg-[var(--content)] -mx-3 -mb-3 px-3 py-2 rounded-b-xl">
+                        <span class="font-semibold text-[var(--primary)]">Sugerencia:</span> ${escapeHtml(f.tip)}
+                      </div>
+                    ` : ''}
+                  </article>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        `;
+      }).join('');
+
+      el.blocksContainer.querySelectorAll('[data-card-id]').forEach(card => {
+        card.addEventListener('click', (e) => {
+          if (e.target.closest('[data-check-id]')) return;
+          selectFinding(card.dataset.cardId, { jumpDoc: true, switchMobile: true });
+        });
+        card.addEventListener('keydown', (e) => {
+          if (e.target !== card) return;
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            selectFinding(card.dataset.cardId, { jumpDoc: true, switchMobile: true });
+          }
+        });
+      });
+
+      el.blocksContainer.querySelectorAll('[data-check-id]').forEach(btn => {
+        btn.addEventListener('click', (e) => {
+          e.stopPropagation();
+          const id = btn.dataset.checkId;
+          const key = `${doc.id}:${id}`;
+          state.reviewed[key] = !state.reviewed[key];
+          renderMetricsAndFilters();
+          renderBlocks();
+          el.blocksContainer.querySelector(`[data-check-id="${id}"]`)?.focus();
+        });
+      });
+    }
+
+    function injectHighlights(text, pageFindings) {
+      const spans = [];
+      pageFindings.forEach(f => {
+        if (!f.quote) return;
+        const quoteIdx = text.indexOf(f.quote);
+        let start = -1;
+        let end = -1;
+
+        if (f.matchText && quoteIdx !== -1) {
+          const localIdx = f.quote.indexOf(f.matchText);
+          if (localIdx !== -1) {
+            start = quoteIdx + localIdx;
+            end = start + f.matchText.length;
+          }
+        }
+        if (start === -1 && quoteIdx !== -1) {
+          start = quoteIdx;
+          end = start + f.quote.length;
+        }
+        if (start === -1 && f.matchText) {
+          const directIdx = text.indexOf(f.matchText);
+          if (directIdx !== -1) {
+            start = directIdx;
+            end = start + f.matchText.length;
+          }
+        }
+        if (start !== -1 && end > start) {
+          spans.push({ start, end, finding: f });
+        }
+      });
+
+      if (!spans.length) return escapeHtml(text);
+
+      spans.sort((a, b) => {
+        if (a.start !== b.start) return a.start - b.start;
+        return (b.end - b.start) - (a.end - a.start);
+      });
+
+      const merged = [];
+      spans.forEach(sp => {
+        const last = merged[merged.length - 1];
+        if (!last || sp.start >= last.end) {
+          merged.push({ start: sp.start, end: sp.end, findings: [sp.finding] });
+        } else {
+          last.end = Math.max(last.end, sp.end);
+          last.findings.push(sp.finding);
+        }
+      });
+
+      let html = '';
+      let cursor = 0;
+      merged.forEach(seg => {
+        if (seg.start > cursor) {
+          html += escapeHtml(text.slice(cursor, seg.start));
+        }
+        const primary = [...seg.findings].sort((a, b) => (RISK_PRIORITY[b.risk] || 0) - (RISK_PRIORITY[a.risk] || 0))[0];
+        const ids = seg.findings.map(item => item.id);
+        const isActive = ids.includes(state.activeFindingId);
+        const label = seg.findings.length > 1
+          ? `Ver ${seg.findings.length} hallazgos relacionados`
+          : `Ver ficha: ${primary.title}`;
+        html += `<mark data-quote-id="${primary.id}" data-quote-ids="${ids.join(',')}" tabindex="0" role="button" aria-pressed="${isActive ? 'true' : 'false'}" aria-label="${escapeHtml(label)}" class="finding-quote risk-${primary.risk} ${isActive ? 'is-active' : ''}">${escapeHtml(text.slice(seg.start, seg.end))}</mark>`;
+        cursor = seg.end;
+      });
+      if (cursor < text.length) {
+        html += escapeHtml(text.slice(cursor));
+      }
+      return html;
+    }
+
+    function activateQuoteMark(mark) {
+      const ids = (mark.dataset.quoteIds || mark.dataset.quoteId).split(',').filter(Boolean);
+      if (!ids.length) return;
+      let targetId = ids[0];
+      if (ids.length > 1 && ids.includes(state.activeFindingId)) {
+        targetId = ids[(ids.indexOf(state.activeFindingId) + 1) % ids.length];
+      }
+      selectFinding(targetId, { jumpDoc: false, scrollCard: true });
+    }
+
+    function renderDocument() {
+      const doc = getDoc();
+      const unitLong = formatUnitDemo(doc);
+      el.viewerDocTitle.textContent = doc.title;
+      el.currentUnitLabel.textContent = formatUnitShortLabel(doc);
+      el.totalPagesLabel.textContent = doc.pages.length;
+      el.prevPageBtn.setAttribute('aria-label', doc.hasRealPages === false ? 'Bloque anterior' : 'Página anterior');
+      el.nextPageBtn.setAttribute('aria-label', doc.hasRealPages === false ? 'Bloque siguiente' : 'Página siguiente');
+
+      el.viewerScroll.innerHTML = doc.pages.map(page => {
+        const pageFindings = doc.findings.filter(f => f.page === page.num);
+        return `
+          <article data-page="${page.num}" class="doc-page max-w-2xl mx-auto rounded-xl px-6 sm:px-10 py-8 sm:py-10 space-y-5">
+            <div class="flex items-center justify-between gap-2 pb-3 border-b border-[var(--border)] text-xs text-[var(--muted-foreground)] font-mono">
+              <span class="truncate">${escapeHtml(doc.subtitle || doc.title)}</span>
+              <span class="shrink-0">${formatUnitHeader(doc, page.num, doc.pages.length)}</span>
+            </div>
+
+            ${page.heading ? `<h2 class="text-sm sm:text-base font-bold tracking-wide text-center pt-1">${escapeHtml(page.heading)}</h2>` : ''}
+
+            <div class="space-y-4 text-sm leading-7 text-[var(--foreground)]">
+              ${page.paragraphs.map(p => `
+                <div class="space-y-1">
+                  ${p.heading ? `<h3 class="text-xs font-bold tracking-wider uppercase text-[var(--muted-foreground)]">${escapeHtml(p.heading)}</h3>` : ''}
+                  <p>${injectHighlights(p.text, pageFindings)}</p>
+                </div>
+              `).join('')}
+            </div>
+
+            <div class="pt-4 border-t border-[var(--border)] flex items-center justify-between text-xs text-[var(--muted-foreground)]">
+              <span>${pageFindings.length} ${pageFindings.length === 1 ? 'hallazgo detectado' : 'hallazgos detectados'} en ${unitLong}</span>
+              <span class="font-mono">— ${formatUnit(doc, page.num)} —</span>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      el.viewerScroll.querySelectorAll('[data-quote-id]').forEach(mark => {
+        mark.addEventListener('click', () => activateQuoteMark(mark));
+        mark.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            activateQuoteMark(mark);
+          }
+        });
+      });
+
+      updatePageIndicator(1);
+    }
+
+    function updatePageIndicator(pageNum) {
+      const doc = getDoc();
+      state.currentPage = Math.max(1, Math.min(doc.pages.length, pageNum));
+      el.currentPageLabel.textContent = state.currentPage;
+      el.mobilePageNum.textContent = formatUnit(doc, state.currentPage);
+    }
+
+    function updateActiveBar() {
+      const doc = getDoc();
+      const f = doc.findings.find(item => item.id === state.activeFindingId);
+      if (!f) {
+        el.activeBar.classList.add('hidden');
+        return;
+      }
+      const rMeta = RISK_META[f.risk] || RISK_META.info;
+      el.activeBarBadge.className = `text-xs font-medium px-2 py-0.5 rounded-full border ${rMeta.class}`;
+      el.activeBarBadge.textContent = rMeta.label;
+      el.activeBarTitle.textContent = f.title;
+      el.activeBarPage.textContent = `· ${formatUnit(doc, f.page)}`;
+      el.activeBarTip.textContent = f.tip || f.summary;
+      el.activeBar.classList.remove('hidden');
+    }
+
+    function findMarkForFinding(findingId) {
+      return Array.from(el.viewerScroll.querySelectorAll('[data-quote-id]')).find(m =>
+        (m.dataset.quoteIds || m.dataset.quoteId).split(',').includes(findingId)
+      );
+    }
+
+    function selectFinding(findingId, opts = {}) {
+      const doc = getDoc();
+      const finding = doc.findings.find(f => f.id === findingId);
+      if (!finding) return;
+
+      state.activeFindingId = findingId;
+      renderBlocks();
+      updateActiveBar();
+
+      el.viewerScroll.querySelectorAll('[data-quote-id]').forEach(m => {
+        const ids = (m.dataset.quoteIds || m.dataset.quoteId).split(',');
+        const active = ids.includes(findingId);
+        m.classList.toggle('is-active', active);
+        m.setAttribute('aria-pressed', active ? 'true' : 'false');
+        m.classList.remove('quote-pulse');
+      });
+
+      if (opts.switchMobile && window.innerWidth < 1024) {
+        setMobileTab('doc');
+      }
+
+      if (opts.jumpDoc !== false) {
+        requestAnimationFrame(() => {
+          const mark = findMarkForFinding(findingId);
+          if (mark) {
+            mark.scrollIntoView({ behavior: 'smooth', block: 'center' });
+            void mark.offsetWidth;
+            mark.classList.add('quote-pulse');
+            updatePageIndicator(finding.page);
+          } else {
+            scrollToPage(finding.page);
+          }
+        });
+      }
+
+      if (opts.scrollCard) {
+        const card = el.blocksContainer.querySelector(`[data-card-id="${findingId}"]`);
+        if (card) {
+          card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        }
+      }
+    }
+
+    function scrollToPage(pageNum) {
+      const doc = getDoc();
+      const clamped = Math.max(1, Math.min(doc.pages.length, pageNum));
+      const pageEl = el.viewerScroll.querySelector(`[data-page="${clamped}"]`);
+      if (pageEl) {
+        pageEl.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        updatePageIndicator(clamped);
+      }
+    }
+
+    function stepFinding(delta) {
+      const doc = getDoc();
+      const list = getFilteredFindings(doc);
+      if (!list.length) return;
+      const idx = list.findIndex(f => f.id === state.activeFindingId);
+      const nextIdx = idx === -1 ? 0 : (idx + delta + list.length) % list.length;
+      selectFinding(list[nextIdx].id, { jumpDoc: true, scrollCard: true });
+    }
+
+    function loadDocument(docId) {
+      state.docId = docId;
+      state.filter = 'all';
+      state.activeFindingId = null;
+      renderMetricsAndFilters();
+      renderBlocks();
+      renderDocument();
+      updateActiveBar();
+      el.viewerScroll.scrollTop = 0;
+      el.blocksContainer.scrollTop = 0;
+    }
+
+    function copySummary() {
+      const doc = getDoc();
+      const grouped = ['fechas', 'montos', 'compromisos', 'clausulas'].map(key => {
+        const items = doc.findings.filter(f => f.block === key);
+        if (!items.length) return '';
+        return `## ${BLOCK_META[key].label}\n` + items.map(f =>
+          `- [${RISK_META[f.risk].label}] ${f.title} (${f.value}) — ${formatUnit(doc, f.page)}: ${f.summary} | Cita: "${f.quote}"`
+        ).join('\n');
+      }).filter(Boolean).join('\n\n');
+
+      const text = `Ficha de lectura — ${doc.title}\nAviso: LetraChica resume documentos; no es asesoría legal.\n\n${grouped}`;
+
+      const fallbackCopy = () => {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          const ok = document.execCommand('copy');
+          showToast(ok ? 'Ficha copiada al portapapeles' : 'No se pudo copiar automáticamente');
+        } catch {
+          showToast('No se pudo copiar automáticamente');
+        } finally {
+          document.body.removeChild(ta);
+        }
+      };
+
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(text)
+          .then(() => showToast('Ficha copiada al portapapeles'))
+          .catch(fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    }
+
+    function splitSentencesSpanish(text) {
+      const DOT = '\u0000';
+      const abbrevPatterns = [
+        /\b(?:Sr|Sra|Srta|Sres|Sras|Dr|Dra|Ing|Lic|Arq|Abg|Prof|Mgr|Gral|Adm|Dña|Atte|No|Nro|Núm|Num|Dpto|Depto|Edif|Urb|Ofic|Cta|Céd|Ced|Párr|Parr|Art|Inc|Pág|Págs|Pag|Pags|Ej|Etc|Ref|Tel|Av|Cl|Jr|Ltda|Cía|Cia|aprox|máx|mín|obs|p\.?\s*ej|EE\.?\s*UU)\./gi,
+        /\bN\.[º°]/gi,
+        /\bS\.A\.S?\./gi,
+        /\bS\.R\.L\./gi,
+        /\bU\.S\./gi,
+        /\b(?:a|p)\.m\./gi,
+        /\b[A-ZÁÉÍÓÚÑ]\.(?=\s+[A-ZÁÉÍÓÚÑa-záéíóúñ])/g
+      ];
+
+      let masked = text.replace(/\.\.\./g, DOT + DOT + DOT);
+      abbrevPatterns.forEach(pattern => {
+        masked = masked.replace(pattern, m => m.replace(/\./g, DOT));
+      });
+      masked = masked.replace(/(\d)\.(\d)/g, `$1${DOT}$2`);
+
+      return masked
+        .split(/(?<=[.!?])\s+/)
+        .map(s => s.replace(/\u0000/g, '.').trim())
+        .filter(Boolean);
+    }
+
+    // Heuristic client-side analyzer for pasted custom text
+    function analyzeCustomText(title, rawText) {
+      const chunks = rawText.split(/\n{2,}|\r\n\r\n/).map(s => s.trim()).filter(Boolean);
+      const sentences = [];
+      chunks.forEach((chunk, pIdx) => {
+        const blockNum = Math.floor(pIdx / 4) + 1;
+        splitSentencesSpanish(chunk).forEach(clean => {
+          if (clean.length > 18) sentences.push({ text: clean, page: blockNum });
+        });
+      });
+
+      const allFindings = [];
+      let fIdx = 1;
+      const seenPerBlock = new Set();
+
+      const rules = [
+        {
+          block: 'clausulas', risk: 'high',
+          regex: /renovaci[oó]n autom[aá]tica|cesi[oó]n.*derechos|no competencia|exclusividad|rescisi[oó]n unilateral|arbitraje|sin previo aviso|indemnizaci[oó]n|ilimitad[ao]/i,
+          title: 'Cláusula sensible detectada',
+          tip: 'Pide aclarar el alcance, límite temporal y condiciones para salir sin penalidad.'
+        },
+        {
+          block: 'montos', risk: 'medium',
+          regex: /\$\s?\d[\d.,]*|\b\d+[\d.,]*\s?(?:usd|eur|d[oó]lares|pesos|%)|multa|penalidad|mora|inter[eé]s|dep[oó]sito|garant[ií]a|honorario|pago/i,
+          title: 'Monto, porcentaje o penalidad',
+          tip: 'Confirma si incluye impuestos, cuándo se paga y si existe tope máximo.'
+        },
+        {
+          block: 'fechas', risk: 'info',
+          regex: /\b\d{1,2}\s+de\s+[a-záéíóú]+(?:\s+de\s+\d{4})?|\b\d+\s*(?:\(\d+\)\s*)?(?:d[ií]as|meses|a[nñ]os|semanas|horas)\b|vencimiento|vigencia|preaviso|plazo/i,
+          title: 'Plazo o fecha relevante',
+          tip: 'Agrega un recordatorio previo al vencimiento si exige notificación escrita.'
+        },
+        {
+          block: 'compromisos', risk: 'info',
+          regex: /deber[aá]|prohibid[ao]|obliga|compromete|abstendr[aá]|confidencialidad|responsable|asumir[aá]/i,
+          title: 'Obligación o restricción',
+          tip: 'Verifica si ambas partes asumen obligaciones equilibradas.'
+        }
+      ];
+
+      sentences.forEach(s => {
+        for (const r of rules) {
+          const match = s.text.match(r.regex);
+          const dedupeKey = `${r.block}::${s.text}`;
+          if (match && !seenPerBlock.has(dedupeKey)) {
+            seenPerBlock.add(dedupeKey);
+            const snippet = s.text.length > 140 ? s.text.slice(0, 140).trim() + '…' : s.text;
+            allFindings.push({
+              id: `c${fIdx++}`,
+              block: r.block,
+              risk: r.risk,
+              page: s.page,
+              title: r.title,
+              value: match[0].trim().slice(0, 32),
+              summary: snippet,
+              quote: s.text,
+              matchText: match[0].trim(),
+              tip: r.tip
+            });
+          }
+        }
+      });
+
+      const pagesMap = new Map();
+      chunks.forEach((chunk, idx) => {
+        const blockNum = Math.floor(idx / 4) + 1;
+        if (!pagesMap.has(blockNum)) pagesMap.set(blockNum, []);
+        pagesMap.get(blockNum).push({ text: chunk });
+      });
+
+      const pages = Array.from(pagesMap.entries()).map(([num, paragraphs]) => ({
+        num,
+        heading: num === 1 ? (title || 'TEXTO PEGADO') : '',
+        paragraphs
+      }));
+
+      const cleanTitle = (title || 'texto_analizado').trim();
+      const id = 'custom_' + Date.now();
+      return {
+        id,
+        title: cleanTitle,
+        subtitle: 'Análisis local heurístico (sin paginación real)',
+        hasRealPages: false,
+        pages: pages.length ? pages : [{ num: 1, heading: 'TEXTO PEGADO', paragraphs: [{ text: rawText }] }],
+        findings: allFindings.slice(0, MAX_CUSTOM_FINDINGS),
+        totalDetected: allFindings.length,
+        truncated: allFindings.length > MAX_CUSTOM_FINDINGS
+      };
+    }
+
+    function loadTextFile(file) {
+      if (!file) return;
+      const isText = /\.(txt|md)$/i.test(file.name) || file.type.startsWith('text/');
+      if (!isText) {
+        showToast('Solo se admiten archivos .txt o .md en este prototipo', 3200);
+        return;
+      }
+      el.customTitle.value = file.name.replace(/\.[^.]+$/, '');
+      const reader = new FileReader();
+      reader.onload = () => {
+        el.customText.value = String(reader.result || '');
+        showToast(`Archivo "${file.name}" cargado`);
+      };
+      reader.onerror = () => showToast('No se pudo leer el archivo');
+      reader.readAsText(file, 'UTF-8');
+    }
+
+    // Event bindings
+    el.docSelect.addEventListener('change', (e) => loadDocument(e.target.value));
+    el.prevPageBtn.addEventListener('click', () => scrollToPage(state.currentPage - 1));
+    el.nextPageBtn.addEventListener('click', () => scrollToPage(state.currentPage + 1));
+    el.prevFindingBtn.addEventListener('click', () => stepFinding(-1));
+    el.nextFindingBtn.addEventListener('click', () => stepFinding(1));
+    el.copySummaryBtn.addEventListener('click', copySummary);
+    el.mobileTabSummary.addEventListener('click', () => setMobileTab('summary'));
+    el.mobileTabDoc.addEventListener('click', () => setMobileTab('doc'));
+    el.backToSummaryBtn.addEventListener('click', () => setMobileTab('summary'));
+
+    // Track scroll page/block on viewer
+    el.viewerScroll.addEventListener('scroll', () => {
+      const pages = el.viewerScroll.querySelectorAll('[data-page]');
+      let bestPage = 1;
+      let bestDist = Infinity;
+      const viewerTop = el.viewerScroll.getBoundingClientRect().top + 80;
+      pages.forEach(p => {
+        const dist = Math.abs(p.getBoundingClientRect().top - viewerTop);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestPage = Number(p.dataset.page);
+        }
+      });
+      if (bestPage !== state.currentPage) updatePageIndicator(bestPage);
+    });
+
+    // Close modal with Escape (do not hijack ArrowUp/ArrowDown scrolling)
+    document.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !el.customModal.classList.contains('hidden')) {
+        closeModal();
+      }
+    });
+
+    // Modal controls
+    const closeModal = () => {
+      el.customModal.classList.add('hidden');
+      el.modalForm.classList.remove('hidden');
+      el.modalScanning.classList.add('hidden');
+      el.dropZone.classList.remove('drop-zone-active');
+    };
+    el.openCustomBtn.addEventListener('click', () => el.customModal.classList.remove('hidden'));
+    el.closeModalBtn.addEventListener('click', closeModal);
+    el.cancelModalBtn.addEventListener('click', closeModal);
+    el.customModal.addEventListener('click', (e) => { if (e.target === el.customModal) closeModal(); });
+
+    // File button + drag & drop
+    el.pickFileBtn.addEventListener('click', () => el.fileInput.click());
+    el.fileInput.addEventListener('change', (e) => {
+      loadTextFile(e.target.files?.[0]);
+      el.fileInput.value = '';
+    });
+
+    ['dragenter', 'dragover'].forEach(evtName => {
+      el.dropZone.addEventListener(evtName, (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        el.dropZone.classList.add('drop-zone-active');
+      });
+    });
+    el.dropZone.addEventListener('dragleave', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      if (!el.dropZone.contains(e.relatedTarget)) {
+        el.dropZone.classList.remove('drop-zone-active');
+      }
+    });
+    el.dropZone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      e.stopPropagation();
+      el.dropZone.classList.remove('drop-zone-active');
+      const file = e.dataTransfer?.files?.[0];
+      loadTextFile(file);
+    });
+
+    el.loadSnippetBtn.addEventListener('click', () => {
+      el.customTitle.value = 'Membresía Gimnasio Fit';
+      el.customText.value = `El Sr. Carlos Pérez y la Sra. Ana Gómez acuerdan que el presente plan anual inicia el 1 de febrero de 2027 con una cuota mensual de $45,00 USD y una matrícula única de $30,00 USD.\n\nEl contrato contempla renovación automática por 12 meses adicionales si el usuario no entrega una carta presencial con 30 días de anticipación.\n\nEn caso de cancelación anticipada se cobrará una penalidad de $120,00 USD. El usuario se compromete a respetar el reglamento interno y queda prohibido transferir su membresía a terceros.`;
+    });
+
+    el.analyzeCustomBtn.addEventListener('click', () => {
+      const raw = el.customText.value.trim();
+      if (!raw) {
+        showToast('Pega algún texto o inserta el ejemplo');
+        return;
+      }
+      el.modalForm.classList.add('hidden');
+      el.modalScanning.classList.remove('hidden');
+      setTimeout(() => {
+        const doc = analyzeCustomText(el.customTitle.value.trim(), raw);
+        state.customDocs[doc.id] = doc;
+        const opt = document.createElement('option');
+        opt.value = doc.id;
+        opt.textContent = `${doc.title} (${formatUnitCount(doc, doc.pages.length)})`;
+        el.docSelect.appendChild(opt);
+        el.docSelect.value = doc.id;
+        closeModal();
+        loadDocument(doc.id);
+        if (doc.truncated) {
+          showToast(`Tope alcanzado: mostrando ${doc.findings.length} de ${doc.totalDetected} hallazgos`, 3800);
+        } else {
+          showToast(doc.findings.length ? `${doc.findings.length} puntos detectados` : 'Texto cargado (sin patrones clave)');
+        }
+      }, 950);
+    });
+
+    // Boot
+    loadDocument('arrendamiento');
+  </script>
+</body>
+</html>
